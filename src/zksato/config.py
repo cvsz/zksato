@@ -157,7 +157,7 @@ class Settings(BaseSettings):
     redis_url: str | None = None
     # Database component settings (used to build DATABASE_URL when the full URL
     # is not supplied directly; passwords are read from mounted secret files).
-    postgres_host: str = "zpostgressql"
+    postgres_host: str = "zpostgresql"
     postgres_port: int = Field(default=5432, ge=1, le=65535)
     postgres_db: str = "zksato"
     postgres_user: str = "zksato"
