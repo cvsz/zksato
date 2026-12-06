@@ -54,10 +54,11 @@ PostgreSQL unique constraints provide restart-safe idempotency. Redis may coordi
 ## Shared Local Infrastructure (`zpostgresql` and `zredis`)
 
 When integrating with local shared infrastructure:
-- **PostgreSQL (`zpostgresql`)**: Accessible over container network `zPostgreSQL_network` (or host bridge at `172.26.0.5:5432` / `localhost:5432` if port forwarded).
-  - Database URL format: `postgresql+psycopg://<user>:<password>@zpostgresql:5432/<db_name>` (in Docker) or `postgresql+psycopg://<user>:<password>@172.26.0.5:5432/<db_name>` (from host).
-- **Redis (`zredis` / `zRedis`)**: Accessible over `zPostgreSQL_network` (or host bridge at `172.26.0.3:6379`). Uses Redis 7.4 ACL authentication.
-  - Redis URL format: `redis://<username>:<password>@zredis:6379/<db_index>` (in Docker) or `redis://<username>:<password>@172.26.0.3:6379/<db_index>` (from host).
+- **PostgreSQL (`zpostgresql`)**: Accessible over container network `zpostgresql_network`.
+  - Database URL format: `postgresql+psycopg://<user>:<password>@zpostgresql:5432/<db_name>` from containers on that network.
+  - Container IPs are assigned dynamically; do not hardcode bridge addresses in configuration.
+- **Redis (`zredis`)**: Accessible over `zpostgresql_network` and uses Redis ACL authentication.
+  - Redis URL format: `redis://<username>:<password>@zredis:6379/<db_index>` from containers on that network.
 
 ## Public Ingress and Endpoints (`https://zksato.zeaz.dev/*`)
 

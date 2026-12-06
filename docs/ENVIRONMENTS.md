@@ -6,11 +6,12 @@ Default `paper`, local/memory or Docker PostgreSQL/Redis, no production credenti
 **Local infrastructure services:**
 - Dedicated Docker Compose: launches ephemeral `postgres` and `redis` containers locally.
 - Shared local infrastructure (`zpostgresql` & `zredis`):
-  - Shared PostgreSQL container: `zpostgresql` on `zPostgreSQL_network` (or `172.26.0.5:5432`)
-    - `ZKSATO_DATABASE_URL=postgresql+psycopg://<username>:<password>@zpostgresql:5432/<db_name>` (in-docker) or `postgresql+psycopg://<username>:<password>@172.26.0.5:5432/<db_name>` (host)
-  - Shared Redis container: `zredis` (`zRedis`) on `zPostgreSQL_network` (or `172.26.0.3:6379`)
+  - Shared PostgreSQL container: `zpostgresql` on external network `zpostgresql_network`.
+    - Containers on that network use `zpostgresql:5432`; configure the dedicated Zksato database and role.
+    - Docker assigns container IPs dynamically. Do not store a fixed bridge IP in `.env` or deployment configuration.
+  - Shared Redis container: `zredis` on `zpostgresql_network`.
     - Requires Redis ACL credentials (e.g. `repo` or dedicated user).
-    - `ZKSATO_REDIS_URL=redis://<acl_user>:<password>@zredis:6379/0` (in-docker) or `redis://<acl_user>:<password>@172.26.0.3:6379/0` (host)
+    - Containers on that network use `zredis:6379`.
 
 **Public Ingress Routing (`https://zksato.zeaz.dev/*`):**
 When routed through production/staging reverse proxies (NGINX/Cloudflare):

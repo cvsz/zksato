@@ -9,7 +9,7 @@ test_database_url = ""
 redis_url = ""
 
 [postgres]
-host = "zpostgressql"
+host = "zpostgresql"
 port = 5432
 db = "zksato"
 user = "zksato"

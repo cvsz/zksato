@@ -193,7 +193,7 @@ All 10 non-negotiable safety invariants from AGENTS.md are enforced:
 - **API**: FastAPI on port 9569, read-only rootfs, non-root user, capability drop
 - **Frontend**: Next.js 16 on port 3016, depends on API health
 - **Dashboard**: Vite/React on port 5174, nginx static serve
-- **Network**: External `zPostgreSQL_network` for PostgreSQL/Redis
+- **Network**: External `zpostgresql_network` for PostgreSQL/Redis
 - **Secrets**: Bind-mounted from `/run/secrets` (read-only)
 - **Environment**: `.env` fallback optional (portable)
 

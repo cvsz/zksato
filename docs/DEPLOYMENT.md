@@ -5,9 +5,9 @@
 
 ### Local Shared Infrastructure: `zpostgresql` & `zredis`
 For developers sharing existing local database and cache services:
-- **PostgreSQL**: Connect to local container `zpostgresql` via `zPostgreSQL_network` (or direct IP `172.26.0.5:5432` from the host).
+- **PostgreSQL**: Connect to local container `zpostgresql` via external network `zpostgresql_network`. Use Docker DNS names from containers; container IPs are dynamic and must not be hardcoded.
   - Configure `ZKSATO_DATABASE_URL=postgresql+psycopg://<username>:<password>@zpostgresql:5432/<db_name>` (or target database).
-- **Redis**: Connect to local container `zredis` (`zRedis`) via `zPostgreSQL_network` (or direct IP `172.26.0.3:6379`).
+- **Redis**: Connect to local container `zredis` via `zpostgresql_network`.
   - Configure `ZKSATO_REDIS_URL=redis://<acl_user>:<password>@zredis:6379/0`.
 
 ## Production shape & Ingress (`https://zksato.zeaz.dev/*`)

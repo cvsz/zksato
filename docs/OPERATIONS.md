@@ -133,9 +133,9 @@ docker compose logs --tail=200 api
 
 ## 8. Backup and recovery status
 
-The current v0.2 application state store is process-local, so a process restart resets local paper session state. PostgreSQL/Redis services are present in Compose for the next durable-state phase but are not yet the order-system-of-record.
+The API selects `SqlStateStore` when `ZKSATO_DATABASE_URL` is available; otherwise paper-mode development can fall back to process-local state. The server deployment uses the shared PostgreSQL service `zpostgresql` on `zpostgresql_network` and Redis coordination at `zredis`.
 
-Do not represent v0.2 in-memory state as restart-safe production reconciliation. Before production-scale operation, implement the durable-state phase in `ROADMAP.md` and test backup/restore and broker-state recovery.
+Check `/readyz` for the active persistence and coordination health before relying on a deployment. Runtime readiness does not replace verified backup/restore and broker-state recovery evidence before production-scale operation.
 
 ## 9. Configuration-change discipline
 

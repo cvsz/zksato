@@ -15,7 +15,8 @@ zksato/
 │   ├── portfolio.py
 │   ├── market.py
 │   ├── backtest.py
-│   ├── store.py            current process-local adapter
+│   ├── store.py            process-local StateStore implementation
+│   ├── persistence.py      SQLStateStore and PostgreSQL persistence factory
 │   └── broker/
 ├── tests/
 ├── docs/

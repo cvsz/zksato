@@ -200,7 +200,7 @@ Uses `SettradeBroker`, but the automation engine cannot submit live orders. Expl
 
 ## State and durability
 
-The current v0.2 runtime intentionally keeps order/session state in memory. Docker Compose already provides PostgreSQL and Redis as the target production infrastructure, but durable schema, migrations, outbox processing and restart-safe reconciliation remain the highest-priority production-hardening phase.
+The API selects `SqlStateStore` when `ZKSATO_DATABASE_URL` is configured; paper-mode development without a database can use the process-local `StateStore`. The server deployment connects to `zpostgresql` and `zredis` over the external `zpostgresql_network`. Durable guarantees still depend on the configured store, migration state, and verified recovery procedures.
 
 Before mission-critical use, broker state must become the reconciliation source of truth and idempotency keys must survive process restarts.
 
