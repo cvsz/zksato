@@ -31,13 +31,13 @@ dev = [
     "pytest>=9.0,<10.0",
     "pytest-asyncio>=1.4,<2.0",
     "pytest-cov>=7.1,<8.0",
-    "ruff==0.17.5",
+    "ruff==0.17.6",
 ]
 quality = [
     "build>=1.5,<2.0",
     "hadolint-coatl==2.15.1",
     "mypy>=2.4,<3.0",
-    "pip-licenses>=5.5,<6.0",
+    "pip-licenses>=5.5,<7.0",
     "twine>=6.2,<8.0",
     "yamllint>=1.38,<2.0",
     "zizmor>=1.30,<2.0",
@@ -47,7 +47,7 @@ security = [
     "pip-audit>=2.8,<3.0",
 ]
 settrade = [
-    "settrade-v2==2.2.1",
+    "settrade-v2==2.3.0",
 ]
 ccxt = [
     "ccxt>=4.3,<5.0",
