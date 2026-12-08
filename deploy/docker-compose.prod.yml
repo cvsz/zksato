@@ -4,7 +4,7 @@ services:
       context: ..
       dockerfile: Dockerfile
     ports:
-      - "127.0.0.1:9569:9569"
+      - "0.0.0.0:9569:9569"
     env_file:
       - ../.env
     environment:
@@ -15,7 +15,7 @@ services:
       ZKSATO_METRICS_ENABLED: "true"
       ZKSATO_RECONCILIATION_ENABLED: "true"
       ZKSATO_ALLOWED_ORIGINS: "https://zksato.zeaz.dev,https://zksato-api.zeaz.dev,https://zksato-dash.zeaz.dev"
-      ZKSATO_ALLOWED_HOSTS: "zksato.zeaz.dev,zksato-api.zeaz.dev,zksato-dash.zeaz.dev,localhost,127.0.0.1,api"
+      ZKSATO_ALLOWED_HOSTS: "zksato.zeaz.dev,zksato-api.zeaz.dev,zksato-dash.zeaz.dev,localhost,0.0.0.0,api"
     secrets:
       - postgres_password
       - redis_password
@@ -45,7 +45,7 @@ services:
       context: ../frontend
       dockerfile: Dockerfile
     ports:
-      - "127.0.0.1:3016:3000"
+      - "0.0.0.0:3016:3000"
     environment:
       NODE_ENV: production
       NEXT_PUBLIC_BACKEND_URL: "https://zksato.zeaz.dev"
@@ -65,7 +65,7 @@ services:
     build:
       context: ../dashboard
     ports:
-      - "127.0.0.1:5174:80"
+      - "0.0.0.0:5174:80"
     depends_on:
       - api
     restart: unless-stopped

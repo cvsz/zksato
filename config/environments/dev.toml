@@ -37,8 +37,8 @@ session_cookie_name = "zksato_session"
 session_ttl_seconds = 1800
 csrf_required = true
 rate_limit_per_minute = 600
-allowed_origins = "http://localhost:3000,http://localhost:5174,http://127.0.0.1:3000,http://127.0.0.1:5174"
-allowed_hosts = "localhost,127.0.0.1"
+allowed_origins = "http://localhost:3000,http://localhost:5174,http://0.0.0.0:3000,http://0.0.0.0:5174"
+allowed_hosts = "localhost,0.0.0.0"
 account_allow_list = ""
 secret_dir = "/run/secrets"
 

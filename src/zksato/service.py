@@ -391,7 +391,18 @@ class TradingService:
     ) -> None:
         if self.settings.trading_mode == "paper":
             return
-        if not self.settings.settrade_configured:
+        is_ccxt = type(self.broker).__name__ == "CcxtBroker"
+        if is_ccxt:
+            if not self.settings.ccxt_configured:
+                raise TradingModeError(
+                    "CCXT broker is not configured", mode=self.settings.trading_mode
+                )
+            if self.settings.trading_mode != "sandbox":
+                raise TradingModeError(
+                    "CCXT broker is restricted to paper/sandbox mode",
+                    mode=self.settings.trading_mode,
+                )
+        elif not self.settings.settrade_configured:
             raise TradingModeError(
                 "Settrade credentials are not configured", mode=self.settings.trading_mode
             )
@@ -434,13 +445,11 @@ class TradingService:
             raise ValueError("order not found")
         return order
 
-    async def cancel_order(self, order_id: str) -> OrderRecord:
+    async def cancel_order(self, order_id: str, *, actor: str = "system") -> OrderRecord:
         target = await self.get_order(order_id)
-        broker_order_id = order_id
-        if self.settings.trading_mode != "paper":
-            if not target.broker_order_id:
-                raise ValueError("order has no broker order id; reconcile before cancellation")
-            broker_order_id = target.broker_order_id
+        broker_order_id = target.broker_order_id or order_id
+        if self.settings.trading_mode != "paper" and not target.broker_order_id:
+            raise ValueError("order has no broker order id; reconcile before cancellation")
         try:
             remote = await self.broker.cancel_order(broker_order_id)
         except BrokerAmbiguousError as exc:
@@ -463,6 +472,7 @@ class TradingService:
                 {
                     "order_id": str(target.id),
                     "broker_order_id": target.broker_order_id or "",
+                    "actor": actor,
                 },
             )
             return target
@@ -517,7 +527,7 @@ class TradingService:
         self.store.add_audit(
             "order.cancelled",
             f"cancelled order {target.id}",
-            {"broker_order_id": merged.broker_order_id or ""},
+            {"broker_order_id": merged.broker_order_id or "", "actor": actor},
         )
         return merged
 

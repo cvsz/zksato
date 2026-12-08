@@ -26,7 +26,7 @@ zksato separates **market data → deterministic strategy/research → determini
 - FastAPI control plane + responsive dashboard on port `9569` + Next.js 16 operator UI on port `3016`
 - PostgreSQL durable orders/events/fills/risk/account snapshots/bars/quotes/signals/alerts/audit/idempotency/outbox/runtime state
 - optional Redis coordination/rate-limit state; PostgreSQL remains the correctness boundary
-- CCXT multi-exchange spot adapter (Binance, Binance TH, KuCoin, OKX, Bybit) supporting paper/sandbox execution
+- CCXT multi-exchange spot adapter (Binance/binance.com, Binance TH/binanceth, KuCoin, OKX, Bybit) — production-grade async adapter with per-exchange circuit breakers, exponential backoff with jitter, fail-closed ambiguity handling, idempotency via client_order_id, and paper/sandbox-only execution
 - Prediction markets module: synthetic probability feeds, complete-set cost calculations, directional residual limits, and guarded live execution gate
 - TradingView webhook ingestion with HMAC-SHA256 signature verification and automated alert/signal dispatching
 - Telegram asynchronous alert and trade notification delivery

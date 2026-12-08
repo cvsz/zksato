@@ -4,9 +4,9 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1 -p 3016",
+    "dev": "next dev --hostname 0.0.0.0 -p 3016",
     "build": "next build --webpack",
-    "start": "next start --hostname 127.0.0.1 -p 3016",
+    "start": "next start --hostname 0.0.0.0 -p 3016",
     "test:e2e": "playwright test"
   },
   "dependencies": {

@@ -2,6 +2,31 @@
 
 All notable changes to zksato are documented here.
 
+## [1.1.1] - 2026-11-20 — CCXT Multi-Exchange Hardening (binance.com / binance.th / kucoin.com / OKX / Bybit)
+
+### CCXT broker (`src/zksato/broker/ccxt.py`)
+- **Safety fix (invariant #3):** `POST /v1/ccxt/orders` now routes through `TradingService.submit()` → `RiskEngine.evaluate()` instead of calling the broker directly; no CCXT order can bypass deterministic pre-trade risk.
+- New `fetch_order()` — single-order fetch for reconciliation (`OrderNotFound` → permanent error, network → `BrokerAmbiguousError`).
+- New `fetch_my_trades()` — recent-fetch retrieval across one or all exchanges for fill reconciliation.
+- New `ping()` — per-exchange connectivity health check.
+- `_resolve_exchange_for_symbol()` now runs blocking `exchange.market()` in `asyncio.to_thread` (event loop never blocked).
+- Portfolio is quote-currency aware: cash/position split prevents double-counting (e.g. USDT/THB base USDT is cash only, never a position).
+- Per-exchange circuit breaker, exponential backoff + jitter, fail-closed ambiguity, idempotency via `client_order_id`, and credential non-logging all preserved.
+
+### CCXT market feed (`src/zksato/market/ccxt_feed.py`)
+- OKX and Bybit WebSocket public streams added (books/tickers/trades) alongside Binance and KuCoin.
+- REST snapshots for OKX (L2 book) and Bybit (tickers) added.
+- `_publish_quote()` derives a synthetic `last` from bid/offer mid-price when only depth data is available, so quotes can bootstrap without a trade print.
+
+### Testing
+- `tests/test_broker_ccxt.py`: +fetch_order, fetch_my_trades, ping, THB cash/position separation tests (23 total).
+- `tests/test_service.py`: +CCXT-via-TradingService risk-gate tests (order rejected by RiskEngine never reaches broker; ambiguous outcome → NEEDS_RECONCILIATION without duplicate placement).
+- Full suite: all tests pass; ruff/mypy/bandit/shellcheck clean.
+
+### Documentation
+- `docs/API-SPEC.md` — CCXT endpoint behavior clarified (RiskEngine non-bypassable, OKX/Bybit supported, new broker capabilities).
+- `Final-Report.md` — comprehensive implementation and validation report.
+
 ## [1.1.0] - 2026-11-14 — Agent Engineering Platform (Phase 4) + Build Repair
 
 ### Agent Engineering Platform (Phase 4)

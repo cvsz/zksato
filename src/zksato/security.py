@@ -19,6 +19,7 @@ SENSITIVE_KEYS = {
     "confirmation_token",
     "cookie",
     "csrf",
+    "passphrase",
     "password",
     "pin",
     "secret",

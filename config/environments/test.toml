@@ -36,7 +36,7 @@ session_ttl_seconds = 300
 csrf_required = false
 rate_limit_per_minute = 10000
 allowed_origins = ""
-allowed_hosts = "localhost,127.0.0.1,testserver"
+allowed_hosts = "localhost,0.0.0.0,testserver"
 account_allow_list = ""
 secret_dir = "/run/secrets"
 

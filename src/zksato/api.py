@@ -20,7 +20,8 @@ from zksato.approvals import ApprovalRepository, ApprovalRequest, LiveApproval
 from zksato.auth import AuthManager, Principal, Role, require_roles
 from zksato.automation import AutomationEngine
 from zksato.backtest import Backtester
-from zksato.broker.base import Broker
+from zksato.broker.base import Broker, BrokerAmbiguousError
+from zksato.broker.ccxt import CcxtBroker
 from zksato.broker.paper import PaperBroker
 from zksato.broker.settrade import SettradeBroker
 from zksato.config import get_settings
@@ -39,6 +40,7 @@ from zksato.domain import (
     OrderRecord,
     OrderStatus,
     OrderSubmission,
+    OrderType,
     PortfolioSnapshot,
     Quote,
     ReconciliationReport,
@@ -169,12 +171,32 @@ service = TradingService(
 automation = AutomationEngine(settings=settings, store=store, service=service)
 demo_feed = DemoMarketFeed(automation=automation)
 ccxt_feed: CcxtMarketFeed | None = None
+ccxt_broker: CcxtBroker | None = None
+ccxt_service: TradingService | None = None
 prediction_feed: PredictionMarketFeed | None = None
 if settings.ccxt_configured and settings.trading_mode in {"paper", "sandbox"}:
     try:
         ccxt_feed = CcxtMarketFeed(automation=automation, settings=settings)
     except RuntimeError:
         ccxt_feed = None
+    try:
+        ccxt_broker = CcxtBroker(settings)
+        # CCXT orders must never bypass RiskEngine or TradingService (invariant #3).
+        # A dedicated TradingService instance wraps the CCXT broker so every CCXT
+        # order placement runs the full deterministic pre-trade risk pipeline,
+        # idempotency claims, execution-policy enforcement, and audit trail.
+        ccxt_service = TradingService(
+            settings=settings,
+            broker=ccxt_broker,
+            store=store,
+            approvals=approvals,
+        )
+    except RuntimeError:
+        ccxt_broker = None
+        ccxt_service = None
+else:
+    ccxt_broker = None
+    ccxt_service = None
 if settings.prediction_enabled:
     try:
         prediction_feed = PredictionMarketFeed(settings=settings)
@@ -918,6 +940,129 @@ async def reconcile_orders(_principal: OrderPrincipal) -> ReconciliationReport:
 @app.get("/v1/portfolio", response_model=PortfolioSnapshot)
 async def portfolio(_principal: ReadPrincipal) -> PortfolioSnapshot:
     return await service.portfolio()
+
+
+class CcxtOrderRequest(BaseModel):
+    symbol: str = Field(min_length=1, max_length=32)
+    side: Side
+    quantity: float = Field(gt=0)
+    order_type: OrderType = OrderType.LIMIT
+    price: float | None = Field(default=None, gt=0)
+    stop_loss: float | None = Field(default=None, gt=0)
+    take_profit: float | None = Field(default=None, gt=0)
+    client_order_id: str | None = Field(default=None, min_length=1, max_length=128)
+
+
+class CcxtExchangeStatus(BaseModel):
+    initialized: bool
+    sandbox: bool | None
+    circuit_state: str
+    circuit_failures: int
+
+
+@app.get("/v1/ccxt/status", response_model=dict[str, CcxtExchangeStatus])
+async def ccxt_status(_principal: ReadPrincipal) -> dict[str, CcxtExchangeStatus]:
+    if ccxt_broker is None:
+        raise HTTPException(status_code=409, detail="CCXT broker is not configured")
+    raw = ccxt_broker.exchange_status()
+    return {exchange_id: CcxtExchangeStatus(**entry) for exchange_id, entry in raw.items()}
+
+
+@app.get("/v1/ccxt/portfolio", response_model=PortfolioSnapshot)
+async def ccxt_portfolio(_principal: ReadPrincipal) -> PortfolioSnapshot:
+    if ccxt_broker is None:
+        raise HTTPException(status_code=409, detail="CCXT broker is not configured")
+    try:
+        return await ccxt_broker.portfolio()
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post("/v1/ccxt/orders", response_model=OrderRecord, status_code=201)
+async def ccxt_place_order(
+    request: CcxtOrderRequest,
+    principal: OrderPrincipal,
+) -> OrderRecord:
+    if ccxt_service is None or ccxt_broker is None:
+        raise HTTPException(status_code=409, detail="CCXT broker is not configured")
+    intent = OrderIntent(
+        symbol=request.symbol,
+        side=request.side,
+        quantity=request.quantity,
+        order_type=request.order_type,
+        price=request.price,
+        stop_loss=request.stop_loss,
+        take_profit=request.take_profit,
+        client_order_id=request.client_order_id,
+        source="ccxt.api",
+    )
+    # Build a server-derived RiskContext (client-supplied context is never trusted;
+    # invariant #3 — RiskEngine is non-bypassable).  quote_age/spread/tick/price-band
+    # are populated by risk_context_for from the trusted store and quote feed.
+    try:
+        risk_context = await ccxt_service.risk_context_for(intent)
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    submission = OrderSubmission(
+        intent=intent,
+        risk=risk_context,
+    )
+    try:
+        return await ccxt_service.submit(
+            submission,
+            automated=False,
+            actor=principal.subject,
+        )
+    except RiskRejectedError as exc:
+        raise HTTPException(status_code=422, detail=exc.decision.model_dump()) from exc
+    except TradingModeError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except BrokerAmbiguousError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.get("/v1/ccxt/orders", response_model=list[OrderRecord])
+async def ccxt_list_orders(_principal: ReadPrincipal) -> list[OrderRecord]:
+    if ccxt_broker is None:
+        raise HTTPException(status_code=409, detail="CCXT broker is not configured")
+    try:
+        return await ccxt_broker.list_orders()
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.delete("/v1/ccxt/orders/{order_id}", response_model=OrderRecord)
+async def ccxt_cancel_order(order_id: str, principal: OrderPrincipal) -> OrderRecord:
+    if ccxt_service is None or ccxt_broker is None:
+        raise HTTPException(status_code=409, detail="CCXT broker is not configured")
+    if store.find_order(order_id) is not None:
+        try:
+            return await ccxt_service.cancel_order(order_id, actor=principal.subject)
+        except (RuntimeError, ValueError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+    # External exchange order not yet in local store: still audit and fail closed
+    # on ambiguous cancellation outcomes.
+    try:
+        cancelled = await ccxt_broker.cancel_order(order_id)
+    except BrokerAmbiguousError as exc:
+        store.set_broker_reconciliation_ready(False)
+        store.add_audit(
+            "order.cancel_ambiguous",
+            f"external ccxt cancel outcome unknown for {order_id}",
+            {"broker_order_id": order_id, "actor": principal.subject},
+        )
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    store.upsert_order(cancelled)
+    store.add_audit(
+        "order.cancelled",
+        f"cancelled external ccxt order {order_id}",
+        {"broker_order_id": cancelled.broker_order_id or order_id, "actor": principal.subject},
+    )
+    return cancelled
 
 
 @app.get("/v1/account-snapshots", response_model=list[AccountSnapshot])

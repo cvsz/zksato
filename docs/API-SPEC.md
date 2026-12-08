@@ -167,6 +167,28 @@ These are evidence/reporting endpoints only; they do not submit orders or certif
 
 Production TFEX mutation is intentionally absent.
 
+## CCXT Multi-Exchange Broker (Binance, Binance TH, KuCoin, OKX, Bybit)
+
+CCXT broker endpoints are available when `ZKSATO_CCXT_ENABLED=true` and `ZKSATO_TRADING_MODE` is `paper` or `sandbox`. All CCXT broker operations are server-side only; credentials never leave the server and are never returned by any API. Every CCXT order placement is routed through `TradingService.submit()` → `RiskEngine.evaluate()` (invariant #3: RiskEngine is non-bypassable), then through idempotency claims, execution-policy enforcement, and the tamper-evident audit trail.
+
+- `GET /v1/ccxt/status` — per-exchange runtime status: initialized, sandbox flag, circuit-breaker state, failure count
+- `GET /v1/ccxt/portfolio` — aggregated cash, market value, equity, and positions across all configured CCXT exchanges (cash/position split is quote-currency aware; e.g. USDT/THB never double-counts USDT as both cash and position)
+- `POST /v1/ccxt/orders` — place a spot order on the exchange that lists the symbol; idempotency via `client_order_id`; network/transient failures become `409` ambiguous (fail closed, held for reconciliation); permanent failures (auth, insufficient funds, invalid order, unknown symbol) are `409`
+- `GET /v1/ccxt/orders` — list open orders from every configured exchange
+- `DELETE /v1/ccxt/orders/{order_id}` — cancel an order by `exchange:native_order_id` or bare native id
+
+**Broker capabilities (server-side, used by reconciliation):**
+- `fetch_order(order_id)` — fetch a single order by `exchange:native_order_id`; `OrderNotFound` is permanent, network errors are `BrokerAmbiguousError`
+- `fetch_my_trades(symbol, exchange_id)` — fetch recent fills for reconciliation across one or all exchanges
+- `ping(exchange_id)` — per-exchange connectivity health check
+
+**Environment behavior:**
+- `paper`/`sandbox`: CCXT broker accepts orders through `RiskEngine` pre-trade evaluation.
+- `live`: CCXT broker is rejected (`CCXT broker is restricted to paper/sandbox mode`).
+- Autonomous live execution is permanently unsupported; live money movement requires explicit operator authorization at the trusted server boundary.
+
+**Supported exchanges:** Binance (`binance.com`), Binance Thailand (`binanceth`, THB spot pairs), KuCoin (`kucoin.com`), OKX, Bybit — spot only, paper/sandbox endpoints.
+
 ## Freqtrade Strategies, Protections, and Pairlists
 
 - `GET /v1/freqtrade/strategies` — list registered strategies

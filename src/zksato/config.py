@@ -234,6 +234,11 @@ class Settings(BaseSettings):
     ccxt_enabled: bool = False
     ccxt_exchanges: str = ""
     ccxt_sandbox: bool = True
+    ccxt_timeout_ms: int = Field(default=30000, ge=1000, le=300000)
+    ccxt_retry_max_attempts: int = Field(default=3, ge=1, le=10)
+    ccxt_retry_base_delay_seconds: float = Field(default=0.5, ge=0.1, le=60.0)
+    ccxt_retry_max_delay_seconds: float = Field(default=30.0, ge=1.0, le=300.0)
+    ccxt_retry_jitter_factor: float = Field(default=0.2, ge=0.0, le=1.0)
     ccxt_binance_api_key: str | None = None
     ccxt_binance_secret: str | None = None
     ccxt_binanceth_api_key: str | None = None
@@ -294,6 +299,18 @@ class Settings(BaseSettings):
             "prediction_clob_api_key": "zksato_prediction_clob_api_key",
             "prediction_clob_api_secret": "zksato_prediction_clob_api_secret",
             "prediction_clob_passphrase": "zksato_prediction_clob_passphrase",
+            "ccxt_binance_api_key": "zksato_ccxt_binance_api_key",
+            "ccxt_binance_secret": "zksato_ccxt_binance_secret",
+            "ccxt_binanceth_api_key": "zksato_ccxt_binanceth_api_key",
+            "ccxt_binanceth_secret": "zksato_ccxt_binanceth_secret",
+            "ccxt_kucoin_api_key": "zksato_ccxt_kucoin_api_key",
+            "ccxt_kucoin_secret": "zksato_ccxt_kucoin_secret",
+            "ccxt_kucoin_passphrase": "zksato_ccxt_kucoin_passphrase",
+            "ccxt_okx_api_key": "zksato_ccxt_okx_api_key",
+            "ccxt_okx_secret": "zksato_ccxt_okx_secret",
+            "ccxt_okx_passphrase": "zksato_ccxt_okx_passphrase",
+            "ccxt_bybit_api_key": "zksato_ccxt_bybit_api_key",
+            "ccxt_bybit_secret": "zksato_ccxt_bybit_secret",
         }
         secret_root = Path(self.secret_dir)
         for field_name, file_name in mapping.items():
