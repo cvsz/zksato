@@ -17,7 +17,7 @@ class PairInfo:
     liquidity_score: float = 0.0
     volatility: float = 0.0
     enabled: bool = True
-    metadata: dict[str, Any] = None
+    metadata: dict[str, Any] | None = None
 
     def __post_init__(self):
         if self.metadata is None:

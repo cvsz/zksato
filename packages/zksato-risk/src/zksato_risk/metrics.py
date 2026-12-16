@@ -25,7 +25,7 @@ class RiskEvaluationMetrics:
     actor: str = "system"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class RiskEngineMetrics:
     """Aggregated metrics for the risk engine."""
 
